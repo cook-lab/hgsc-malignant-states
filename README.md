@@ -42,10 +42,15 @@ output file names do not match the panel letters; each figure README maps output
 
 ### Data availability
 
-No data are stored in this repository. The processed data (atlas objects, Xenium, Visium HD, organoid and mouse
-single-cell data) are being deposited, and the accession will be added here. The public inputs are the 13 atlas
-studies (accessions in Table S1), TCGA-OV (GDC) and ICON7 (GSE140082). [`data/README.md`](data/README.md) lists what
-the deposit holds and the folder layout the code expects.
+The five Zenodo records are the [human atlas](https://zenodo.org/records/24606838),
+[organoids](https://zenodo.org/records/24606822), [KPCA.B mouse](https://zenodo.org/records/24606543),
+[Visium HD](https://zenodo.org/records/24606830) and [Xenium](https://zenodo.org/records/24606834).
+The records are private during review. These landing-page links are intended for publication. Reviewers can use
+the confidential links supplied by the journal in the meantime.
+
+See the [Zenodo download and reproduction guide](data/README.md#zenodo-downloads) for the files that support each
+analysis and a runnable Figure 4 example. The released atlas covers 11 of the 13 studies. Reproducing the full
+manuscript also draws on original study data, external cohorts and analysis-specific inputs listed in that guide.
 
 ### Data flow
 
@@ -63,9 +68,8 @@ The pipeline has two tiers:
   (heavy backend)                                   plot / export)          supplementary tables)
 ```
 
-The outputs of the atlas, model and ICON7 backends are deposited, and the figures read them from the deposit. The
-Xenium figures read tables that the `spatial/` backend writes to `$OUTPUT_ROOT` (SingleR label tables, the final TMA
-core set, the raw-count export); each figure README lists the upstream steps it needs.
+Each figure README lists its upstream inputs. Some figures can start from a Zenodo object or table. Others
+read fitted models, clinical tables or outputs from earlier steps under `$OUTPUT_ROOT`.
 
 ### 1. Set up the environments
 
@@ -80,11 +84,11 @@ Rscript -e 'renv::restore(lockfile = "renv.lock")'                 # R, exact ve
 
 ### 2. Point the code at the data
 
-All code outside `as_run/`, `models/` and `icon7/` finds its inputs under `DATA_ROOT` and writes to `OUTPUT_ROOT`
-(`config/config.yml`), so no code edits are needed:
+Use a data directory for the manuscript inputs and a separate writable directory for results. Some figure scripts
+read intermediate files from `OUTPUT_ROOT`. The archive and figure guides describe their locations.
 
 ```bash
-export DATA_ROOT=/path/to/deposit                  # see data/README.md
+export DATA_ROOT=/path/to/analysis-inputs          # working layout in data/README.md
 export OUTPUT_ROOT=/path/to/outputs                # absolute; every step writes here
 export ORGANOIDS_ROOT=$DATA_ROOT/202603_organoids  # Figure 3a–e; does not follow DATA_ROOT
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8         # R needs a UTF-8 locale to read config.yml
@@ -127,31 +131,31 @@ The repository includes the multi-study integration, as the scripts that ran on 
 and per-sample Scrublet doublet removal run in `atlas/01_preprocess_qc/as_run/02_concat_qc_doublets.ipynb`, whose
 output `atlas_concatenated_filtered.h5ad` is the input to integration: HVG selection, CellAssign seed labels, scVI,
 then scANVI, written by `07_finalize.py --method scanvi` to `integrated_scanvi.h5ad` (obsm `X_scanvi`).
-`as_run/03b_refilter_umap.py` then runs a second doublet pass and the atlas UMAP and writes the deposited
+`as_run/03b_refilter_umap.py` then runs a second doublet pass and the atlas UMAP and writes
 `hgsc_atlas_scanvi.h5ad`.
 
-Re-running integration needs a GPU and is not required to reproduce downstream results, because the integrated object
-is deposited. Stochastic steps are seeded from `config.yml` (`seed: 42`). GPU training (scVI / scANVI) is not
-bit-identical across hardware, so the deposited integrated object is the reference for everything downstream.
+The Zenodo atlas provides annotated cells, counts and embeddings for the 11 redistributable studies. Analyses of
+the original 13-study cohort use the full manuscript objects. Re-running integration needs a GPU. Stochastic
+steps use the seed in `config.yml` (42), and GPU training can vary across hardware.
 
 ## Scripts as they were run
 
-The `as_run/` folders, `models/` and `icon7/` hold the scripts that wrote the deposited outputs, as they were run.
+The `as_run/` folders, `models/` and `icon7/` hold the scripts that wrote manuscript analysis outputs, as they were run.
 Plots and analyses not used in the figures or tables were removed; each of these scripts opens with a note on what
 was removed, and scripts with nothing to remove are unchanged. They keep the paths of the project folders they ran
 in, and the folder READMEs say what to change to run one. Two sets of scripts in `atlas/` resolve their paths through
 `config/` instead:
 
 - `atlas/01_preprocess_qc/03`–`07`, the integration scripts described above;
-- `atlas/03_epithelial_nmf/01_epithelial_nmf.py`, a re-implementation of the epithelial NMF that runs on the deposited
-  epithelial object. `atlas/03_epithelial_nmf/01b_verify_against_deposited.py` checks it against the deposited NMF.
+- `atlas/03_epithelial_nmf/01_epithelial_nmf.py`, a re-implementation of the epithelial NMF that runs on the manuscript
+  epithelial object. `atlas/03_epithelial_nmf/01b_verify_against_deposited.py` checks it against the original NMF fit.
 
 Steps whose code is not in this repository are marked **[code missing]** in the folder READMEs, with the output each
 step produced and where that output is.
 
 ## Study codes
 
-Samples are named by study code throughout: code, configuration, file names and the deposited data.
+The analytical objects and figure scripts use these study codes. Native instrument files retain their acquisition metadata.
 
 | Code | Samples |
 |---|---|
@@ -159,7 +163,7 @@ Samples are named by study code throughout: code, configuration, file names and 
 | TMA-P### | TMA patients |
 | FTE01–FTE15 | fallopian-tube epithelium cores |
 
-No hospital, biobank or pathology identifiers are included. A few scripts that ran on the laboratory's data translate
+A few scripts that ran on the laboratory's data translate
 identifiers through `config/study_codes.{py,R}`. Their key is private and not included; the scripts look for it at
 `$STUDY_CODE_KEY`, by default `$OUTPUT_ROOT/private_keys/SuppTable8_code_key_PRIVATE.csv`. Coded names pass through
 unchanged, so the key is not needed on the deposited data.
